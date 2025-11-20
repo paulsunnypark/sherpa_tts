@@ -56,14 +56,53 @@ Number Normalization: 입력된 숫자를 한국어 발음으로 자동 변환�
 
 Pause Handling: 문장 부호 주변에 공백을 재배치하여 자연스러운 호흡을 유도합니다.
 
-3.3 API 연동 (Headless)
+3.3 API 연동 가이드 (Developer Guide)
 
-모든 API 요청은 자동으로 전처리(사전 치환 -> 숫자 변환) 과정을 거칩니다.
+타 시스템(Java, Python, Node.js 등)에서 이 TTS 서버를 호출하여 음성을 생성하는 방법입니다. 모든 요청은 서버의 전처리 엔진(숫자/영어 변환)을 자동으로 통과합니다.
+
+A. 기본 정보
 
 Endpoint: POST /generate
-Request: { "text": "GPT-4 모델", "speed": 1.0 }
-Internal Process: "GPT-4 모델" -> (사전참조) -> "지피티-4 모델" -> (숫자처리) -> "지피티-사 모델" -> 합성
-Response: audio/wav binary
+
+Content-Type: application/json
+
+Response Type: audio/wav (Binary Stream)
+
+B. 요청 파라미터 (JSON Body)
+| 필드명 | 타입 | 필수 | 설명 | 예시 |
+| :--- | :--- | :--- | :--- | :--- |
+| text | String | Y | 변환할 텍스트 (영어/숫자 혼용 가능) | "API 테스트 123" |
+| speed | Float | N | 발화 속도 (기본값 1.0) | 1.2 (빠름), 0.8 (느림) |
+
+C. 호출 예제 (Python)
+
+import requests
+
+url = "http://localhost:8000/generate"
+payload = {
+    "text": "안녕하세요. Solutech API 연동 테스트입니다. 가격은 5,000원입니다.",
+    "speed": 1.0
+}
+
+# 요청 전송 (stream=True 권장)
+response = requests.post(url, json=payload, stream=True)
+
+if response.status_code == 200:
+    with open("output.wav", "wb") as f:
+        for chunk in response.iter_content(chunk_size=1024):
+            f.write(chunk)
+    print("생성 완료: output.wav")
+else:
+    print(f"에러 발생: {response.text}")
+
+
+D. 호출 예제 (cURL)
+
+curl -X POST "http://localhost:8000/generate" \
+     -H "Content-Type: application/json" \
+     -d '{"text": "시스템 경고! CPU 사용률이 90%입니다.", "speed": 1.2}' \
+     --output warning.wav
+
 
 [신규] 사전 관리 API:
 

@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  solu_tts:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: solu_tts:latest
+    container_name: solu_tts
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models directory if you want to update models without rebuilding
+      - ./models:/app/models:ro
+      # Mount config and user_dict for runtime configuration
+      - ./config.json:/app/config.json:rw
+      - ./user_dict.json:/app/user_dict.json:rw
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+

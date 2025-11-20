@@ -112,3 +112,78 @@ A: config.json이나 models 폴더가 실행 파일과 같은 위치에 있는�
 
 Q: 백신 프로그램이 바이러스로 오진합니다.
 A: PyInstaller로 만든 EXE는 서명이 없으면 가끔 오진될 수 있습니다. 백신 예외 처리를 하거나, models 폴더 제외하고 코드만 빌드했는지 확인하세요.
+
+Docker 환경 설치 및 배포
+
+5.1 Docker 이미지 빌드
+
+프로젝트 루트 디렉토리에서 다음 명령어를 실행합니다:
+
+docker build -t solu_tts .
+
+빌드가 완료되면 `solu_tts:latest` 이미지가 생성됩니다.
+
+5.2 Docker 컨테이너 실행
+
+방법 1: docker run 사용
+
+docker run -d \
+  --name solu_tts \
+  -p 8000:8000 \
+  -v $(pwd)/models:/app/models:ro \
+  -v $(pwd)/config.json:/app/config.json:rw \
+  -v $(pwd)/user_dict.json:/app/user_dict.json:rw \
+  solu_tts
+
+방법 2: docker-compose 사용
+
+docker-compose up -d
+
+5.3 Docker 이미지 구성
+
+Docker 이미지에는 다음 파일들이 포함됩니다:
+
+- `solu_tts.exe` (Windows 실행 파일, 참고용)
+- `solu_tts.spec` (PyInstaller 스펙 파일)
+- `user_dict.json` (사용자 사전)
+- `config.json` (서버 설정)
+- `sherpa_server.py` (Python 소스 코드, 실제 실행에 사용)
+- `./models/` (전체 모델 디렉토리)
+
+주의사항:
+
+- `.exe` 파일은 Windows 전용이므로 Linux 컨테이너에서는 실행되지 않습니다.
+- 컨테이너 내부에서는 Python 소스 코드(`sherpa_server.py`)를 사용하여 서버가 실행됩니다.
+- 모델 파일은 읽기 전용 볼륨으로 마운트되어 있으며, 필요시 업데이트할 수 있습니다.
+- `config.json`과 `user_dict.json`은 쓰기 가능한 볼륨으로 마운트되어 런타임에 수정 가능합니다.
+
+5.4 접속 및 확인
+
+컨테이너 실행 후 다음 주소로 접속할 수 있습니다:
+
+- 웹 인터페이스: http://localhost:8000
+- API 엔드포인트: http://localhost:8000/generate
+
+로그 확인:
+
+docker logs solu_tts
+
+컨테이너 중지 및 제거:
+
+docker stop solu_tts
+docker rm solu_tts
+
+또는 docker-compose 사용 시:
+
+docker-compose down
+
+5.5 Docker 트러블슈팅
+
+Q: 컨테이너가 실행되지 않습니다.
+A: `docker logs solu_tts` 명령어로 로그를 확인하세요. 모델 파일 경로나 설정 파일 문제일 수 있습니다.
+
+Q: 포트 8000에 접속할 수 없습니다.
+A: `docker ps` 명령어로 포트 매핑이 제대로 되었는지 확인하세요. `0.0.0.0:8000->8000/tcp` 형태로 표시되어야 합니다.
+
+Q: 모델 파일을 업데이트하고 싶습니다.
+A: 호스트의 `models/` 디렉토리를 수정한 후 컨테이너를 재시작하세요. 볼륨 마운트를 사용하면 자동으로 반영됩니다.
