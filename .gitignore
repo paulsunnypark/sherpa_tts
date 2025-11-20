@@ -46,3 +46,10 @@ Thumbs.db
 # Exclude guide directory
 guide/
 
+# Build artifacts
+*.exe
+*.spec
+nuitka-crash-report.xml
+build/
+dist/
+

@@ -1,92 +1,91 @@
 SoluTech Fast TTS - 설치 및 배포 가이드 (Windows & Linux)
 
-1. 개요
+개요
 
-본 문서는 SoluTech Fast TTS 시스템을 Window 및 Linux 환경에 설치하고 배포하는 방법을 단계별로 안내합니다. 이 시스템은 Sherpa-ONNX 엔진을 기반으로 하며, 별도의 복잡한 설정 없이 단일 실행 파일과 모델 폴더만으로 구동됩니다.
+본 문서는 SoluTech Fast TTS 시스템을 Window 및 Linux 환경에 설치하고 배포하는 방법을 안내합니다.
+v1.0 기준, 컴파일 도구로 호환성이 높은 PyInstaller를 사용하는 것을 권장합니다.
 
-2. 사전 준비 사항 (Prerequisites)
+사전 준비 사항 (Prerequisites)
 
 배포 전에 다음 항목들이 준비되어 있는지 확인하십시오.
 
-실행 파일: SoluTech_TTS_Server.exe (Windows) 또는 SoluTech_TTS_Server (Linux, 확장자 없음)
-
-Nuitka로 컴파일된 파일입니다.
+실행 파일: solu_tts.exe (Windows) 또는 solu_tts (Linux)
 
 설정 파일: config.json
 
-모델 데이터: models 폴더 전체
+데이터 파일: user_dict.json (사용자 사전 데이터)
 
-내부 구조: models/vits-mimic3-ko_KO-kss_low/ (안에 onnx, tokens.txt, espeak-ng-data 포함)
+모델 데이터: models 폴더 전체 (실행 파일과 같은 위치에 있어야 함)
 
-3. Windows 환경 설치 및 배포
+<!-- end list -->
 
-3.1 폴더 구성
+Windows 환경 설치 및 배포
 
-원하는 위치(예: C:\SoluTech_TTS)에 폴더를 만들고 준비된 파일들을 복사합니다.
+3.1 실행 파일 빌드 (PyInstaller 사용)
+
+Python 환경이 설치된 개발 PC에서 다음 명령어로 실행 파일을 생성합니다.
+
+패키지 설치:
+
+pip install pyinstaller
+
+
+빌드 실행:
+sherpa-onnx 라이브러리의 모든 리소스를 포함하고 파일명을 solu_tts.exe로 지정하기 위해 아래 명령어를 사용합니다.
+
+pyinstaller --noconfirm --onefile --console --name "solu_tts" --collect-all "sherpa_onnx" sherpa_server.py
+
+
+빌드가 완료되면 dist 폴더 안에 solu_tts.exe가 생성됩니다.
+
+3.2 폴더 구성 및 배포
+
+원하는 위치(예: C:\SoluTech_TTS)에 폴더를 만들고, 실행 파일과 데이터 파일들을 함께 배치합니다.
+
+[필수 폴더 구조]
 
 C:\SoluTech_TTS\
-├── SoluTech_TTS_Server.exe
-├── config.json
-└── models\
-    └── vits-mimic3-ko_KO-kss_low\
-        ├── ko_KO-kss_low.onnx
-        ├── tokens.txt
-        └── espeak-ng-data\ ...
+├── solu_tts.exe             <-- 빌드된 실행 파일
+├── config.json              <-- 포트 및 모델 경로 설정
+├── user_dict.json           <-- 사용자 사전 (없으면 자동 생성됨)
+└── models\                  <-- AI 모델 폴더 (exe 내부에 포함하지 않음)
+    └── vits-mimic3-ko_KO-kss_low\ ...
 
 
-3.2 실행 방법
+주의: 모델 파일(models/)과 설정 파일(config.json, user_dict.json)은 사용자가 수정하거나 교체해야 하므로 EXE 파일 안에 포함시키지 않고 외부에 둡니다.
 
-탐색기 실행: 해당 폴더로 이동하여 SoluTech_TTS_Server.exe를 더블 클릭합니다.
+3.3 서비스 등록 (선택 사항)
 
-콘솔 확인: 검은색 창이 뜨고 [System] 엔진 준비 완료 메시지가 나오면 성공입니다.
+서버 재부팅 시 자동 실행되도록 하려면 NSSM을 사용합니다.
 
-접속: 브라우저에서 http://localhost:8000으로 접속합니다.
-
-3.3 서비스 등록 (백그라운드 실행)
-
-서버 재부팅 시 자동 실행되도록 하려면 NSSM (Non-Sucking Service Manager)을 사용하는 것이 가장 편리합니다.
-
-NSSM 다운로드: nssm.cc에서 다운로드 후 압축 해제.
-
-서비스 설치 명령어 (관리자 권한 CMD):
-
-nssm install SoluTechTTS "C:\SoluTech_TTS\SoluTech_TTS_Server.exe"
+nssm install SoluTechTTS "C:\SoluTech_TTS\solu_tts.exe"
 nssm set SoluTechTTS AppDirectory "C:\SoluTech_TTS"
-nssm set SoluTechTTS Description "SoluTech Fast TTS Server Service"
 nssm start SoluTechTTS
 
 
-관리: services.msc에서 'SoluTech Fast TTS Server Service'를 찾아 관리할 수 있습니다.
+Linux 환경 설치 및 배포
 
-4. Linux 환경 설치 및 배포
+4.1 빌드 및 실행 권한
 
-4.1 폴더 구성
+Linux 환경에서도 PyInstaller를 사용하여 바이너리를 생성할 수 있습니다.
 
-서버(예: /opt/solutech_tts)에 디렉토리를 생성하고 파일을 업로드합니다.
+# 빌드 (리눅스용 실행파일 생성)
+pyinstaller --noconfirm --onefile --console --name "solu_tts" --collect-all "sherpa_onnx" sherpa_server.py
 
+# 배포 폴더 생성 및 파일 이동
 sudo mkdir -p /opt/solutech_tts
-# 파일 복사 후 권한 설정
-sudo chmod +x /opt/solutech_tts/SoluTech_TTS_Server
+sudo mv dist/solu_tts /opt/solutech_tts/
+sudo cp config.json /opt/solutech_tts/
+sudo cp -r models /opt/solutech_tts/
+
+# 권한 설정 (중요: user_dict.json 쓰기 권한 필요)
+sudo chmod +x /opt/solutech_tts/solu_tts
+sudo chown -R $USER:$USER /opt/solutech_tts
 
 
-구조는 Windows와 동일하게 models 폴더가 실행 파일 옆에 있어야 합니다.
+4.2 Systemd 서비스 등록
 
-4.2 실행 방법 (테스트)
-
-cd /opt/solutech_tts
-./SoluTech_TTS_Server
-
-
-4.3 Systemd 서비스 등록 (권장)
-
-서버 부팅 시 자동 실행 및 백그라운드 관리를 위해 Systemd 서비스를 생성합니다.
-
-서비스 파일 생성:
-
-sudo nano /etc/systemd/system/tts.service
-
-
-내용 입력:
+/etc/systemd/system/tts.service 파일을 생성하여 관리하는 것을 권장합니다.
 
 [Unit]
 Description=SoluTech Fast TTS Server
@@ -94,52 +93,22 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
+User=ubuntu
 WorkingDirectory=/opt/solutech_tts
-ExecStart=/opt/solutech_tts/fast_tts
+ExecStart=/opt/solutech_tts/solu_tts
 Restart=always
-RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 
 
-서비스 시작 및 등록:
+트러블슈팅
 
-sudo systemctl daemon-reload
-sudo systemctl enable tts
-sudo systemctl start tts
+Q: 실행 시 'VCRUNTIME140.dll' 오류가 발생합니다. (Windows)
+A: 배포 대상 PC에 'Microsoft Visual C++ Redistributable' 패키지가 설치되어 있어야 합니다.
 
+Q: 실행 직후 창이 바로 꺼집니다.
+A: config.json이나 models 폴더가 실행 파일과 같은 위치에 있는지 확인하세요. CMD 창을 열어서 실행 파일을 직접 실행하면 정확한 에러 메시지를 볼 수 있습니다.
 
-상태 확인:
-
-sudo systemctl status tts
-
-
-5. 방화벽 설정 (공통)
-
-외부에서 접속하려면 사용하는 포트(기본 8000)를 개방해야 합니다.
-
-Windows: 제어판 > 방화벽 > 고급 설정 > 인바운드 규칙 > 새 규칙 > 포트 > TCP 8000 허용.
-
-Linux (UFW): sudo ufw allow 8000/tcp
-
-Linux (Firewalld):
-
-sudo firewall-cmd --permanent --add-port=8000/tcp
-sudo firewall-cmd --reload
-
-
-6. 문제 해결 (Troubleshooting)
-
-Q: 실행 시 'DLL not found' 또는 라이브러리 오류가 발생합니다.
-
-A: Nuitka 컴파일 시 --include-package-data=sherpa_onnx 옵션이 누락되었을 수 있습니다. 재컴파일 하거나, Python 환경에서 pip install -r requirements.txt 후 스크립트로 실행하세요.
-
-Q: 'Model file not found' 오류가 뜹니다.
-
-A: config.json의 model_dir 경로가 실제 폴더 위치와 일치하는지 확인하세요. 상대 경로(./models/...)는 실행 파일 위치 기준입니다.
-
-Q: 외부에서 접속이 안 됩니다.
-
-A: config.json에서 "host": "0.0.0.0"으로 설정되어 있는지, 그리고 서버 방화벽에서 8000 포트가 열려있는지 확인하세요
+Q: 백신 프로그램이 바이러스로 오진합니다.
+A: PyInstaller로 만든 EXE는 서명이 없으면 가끔 오진될 수 있습니다. 백신 예외 처리를 하거나, models 폴더 제외하고 코드만 빌드했는지 확인하세요.
